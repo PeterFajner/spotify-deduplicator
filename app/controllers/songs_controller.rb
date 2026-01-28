@@ -1,8 +1,47 @@
 class SongsController < ApplicationController
   def index
-    if session[:spotify_user]
-      @spotify_user = RSpotify::User.new(session[:spotify_user])
-      @liked_songs = @spotify_user.saved_tracks(limit: 50)
+    @songs = Song.all
+  end
+
+  def fetch
+    unless session[:spotify_user]
+      redirect_to root_path, alert: "Please login first"
+      return
     end
+
+    spotify_user = RSpotify::User.new(session[:spotify_user])
+    offset = 0
+
+    loop do
+      batch = spotify_user.saved_tracks(limit: 50, offset: offset)
+      break if batch.empty?
+
+      batch.each do |track|
+        Song.find_or_create_by(spotify_id: track.id) do |song|
+          song.name = track.name
+          song.artist = track.artists.map(&:name).join(", ")
+          song.album = track.album.name
+          song.duration_ms = track.duration_ms
+          song.popularity = track.popularity
+          song.explicit = track.explicit
+          song.preview_url = track.preview_url
+          song.uri = track.uri
+          song.external_url = track.external_urls["spotify"]
+          song.album_image_url = track.album.images.first&.dig("url")
+          song.track_number = track.track_number
+          song.disc_number = track.disc_number
+        end
+      end
+
+      offset += 50
+      sleep 0.1
+    end
+
+    redirect_to songs_path, notice: "Fetched #{Song.count} songs"
+  end
+
+  def clear
+    Song.destroy_all
+    redirect_to songs_path, notice: "All songs cleared"
   end
 end

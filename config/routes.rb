@@ -17,5 +17,10 @@ Rails.application.routes.draw do
   get "/auth/spotify/callback", to: "sessions#create"
   delete "/logout", to: "sessions#destroy"
 
-  resources :songs, only: [ :index ]
+  resources :songs, only: [ :index ] do
+    collection do
+      post :fetch
+      delete :clear
+    end
+  end
 end

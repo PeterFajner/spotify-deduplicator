@@ -1,11 +1,18 @@
-<h1>My Liked Songs</h1>
+<h1>My Liked Songs (<%= @songs.count %>)</h1>
 
-<% if @liked_songs %>
-  <ul>
-    <% @liked_songs.each do |track| %>
-      <li><%= track.name %> - <%= track.artists.map(&:name).join(', ') %></li>
-    <% end %>
-  </ul>
+<% if session[:spotify_user] %>
+  <%= button_to "Fetch Songs from Spotify", fetch_songs_path, method: :post %>
+  <%= button_to "Clear All Songs", clear_songs_path, method: :delete, data: { turbo_confirm: "Are you sure?" } %>
 <% else %>
   <a href="/auth/spotify">Login with Spotify</a>
 <% end %>
+
+<% if notice %>
+  <p style="color: green;"><%= notice %></p>
+<% end %>
+
+<ul>
+  <% @songs.each do |song| %>
+    <li><%= song.name %> - <%= song.artist %> (<%= song.album %>)</li>
+  <% end %>
+</ul>
