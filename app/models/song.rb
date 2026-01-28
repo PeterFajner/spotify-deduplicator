@@ -1,5 +1,5 @@
 class Song < ApplicationRecord
-  validates :spotify_id, presence: true, uniqueness: true
+  validates :spotify_id, presence: true, uniqueness: { scope: :user_id }
 
   def artists_list
     artist.to_s.split(", ").map(&:strip).map(&:downcase)
@@ -19,8 +19,8 @@ class Song < ApplicationRecord
   end
 
   # Group songs into potential duplicates
-  def self.find_duplicate_groups
-    songs = all.to_a
+  def self.find_duplicate_groups(scope = all)
+    songs = scope.to_a
     visited = Set.new
     groups = []
 

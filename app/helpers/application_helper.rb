@@ -19,4 +19,16 @@ module ApplicationHelper
       duration: durations.size == 1 && durations.first.present?
     }
   end
+
+  # Name and artist and duration match (song very likely to be a duplicate)
+  def full_match?(matches)
+    matches[:name] && matches[:artist] && matches[:duration]
+  end
+
+  # Auto-select songs where name, artist, and duration all match
+  def auto_select?(song, group, matches)
+    return false unless full_match?(matches)
+    oldest = group.min_by(&:id)
+    song.id != oldest.id
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_28_015041) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_28_204934) do
   create_table "songs", force: :cascade do |t|
     t.string "album"
     t.string "album_image_url"
@@ -27,5 +27,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_28_015041) do
     t.integer "track_number"
     t.datetime "updated_at", null: false
     t.string "uri"
+    t.string "user_id"
+    t.index ["spotify_id", "user_id"], name: "index_songs_on_spotify_id_and_user_id", unique: true
   end
 end

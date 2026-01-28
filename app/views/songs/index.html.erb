@@ -1,10 +1,13 @@
 <h1>My Liked Songs (<%= @songs.count %>)</h1>
 
 <% if session[:spotify_user] %>
-  <%= button_to "Fetch Songs from Spotify", fetch_songs_path, method: :post %>
-  <%= button_to "Clear All Songs", clear_songs_path, method: :delete, data: { turbo_confirm: "Are you sure?" } %>
+  <div class="action-bar">
+    <%= button_to "Fetch Songs from Spotify", fetch_songs_path, method: :post %>
+    <%= button_to "Clear All Songs", clear_songs_path, method: :delete, data: { turbo_confirm: "Are you sure?" } %>
+    <%= button_to "Logout", logout_path, method: :delete, class: "btn-logout" %>
+  </div>
 <% else %>
-  <a href="/auth/spotify">Login with Spotify</a>
+  <a href="/auth/spotify" data-turbo="false">Login with Spotify</a>
 <% end %>
 
 <% if notice %>
@@ -14,46 +17,66 @@
 <% if @duplicate_groups.any? %>
   <h2>Potential Duplicates (<%= @duplicate_groups.size %> groups)</h2>
 
-  <% @duplicate_groups.each_with_index do |group, gi| %>
-    <% matches = group_property_matches(group) %>
-    <div class="duplicate-group">
-      <div class="group-header">
-        Group <%= gi + 1 %>
-        <span class="match-badges">
-          <% if matches[:name] %><span class="badge badge-match">same title</span><% end %>
-          <% if matches[:artist] %><span class="badge badge-match">shared artist</span><% end %>
-          <% if matches[:duration] %><span class="badge badge-match">same duration</span><% end %>
-        </span>
-      </div>
-      <div class="duplicate-row">
-        <% group.each do |song| %>
-          <div class="song-card">
-            <% if song.album_image_url.present? %>
-              <img src="<%= song.album_image_url %>" alt="<%= song.album %>" class="album-art">
-            <% end %>
-            <div class="song-field <%= 'field-match' if matches[:name] %><%= ' field-diff' unless matches[:name] %>">
-              <span class="field-label">Title</span>
-              <span class="field-value"><%= song.name %></span>
-            </div>
-            <div class="song-field <%= 'field-match' if matches[:artist] %><%= ' field-diff' unless matches[:artist] %>">
-              <span class="field-label">Artist</span>
-              <span class="field-value"><%= song.artist %></span>
-            </div>
-            <div class="song-field <%= 'field-match' if matches[:duration] %><%= ' field-diff' unless matches[:duration] %>">
-              <span class="field-label">Duration</span>
-              <span class="field-value"><%= format_duration(song.duration_ms) %></span>
-            </div>
-            <div class="song-field">
-              <span class="field-label">Album</span>
-              <span class="field-value"><%= song.album %></span>
-            </div>
-            <% if song.external_url.present? %>
-              <a href="<%= song.external_url %>" target="_blank" class="spotify-link">Open in Spotify</a>
-            <% end %>
-          </div>
-        <% end %>
-      </div>
+  <%= form_tag(bulk_delete_songs_path, method: :delete, data: { controller: "song-selection", turbo_confirm: "Delete selected songs?" }) do %>
+    <div class="delete-bar">
+      <button type="submit" disabled
+              data-song-selection-target="deleteButton">
+        <span data-song-selection-target="count">Delete</span>
+      </button>
     </div>
+
+    <% @duplicate_groups.each_with_index do |group, gi| %>
+      <% matches = group_property_matches(group) %>
+      <div class="duplicate-group">
+        <div class="group-header">
+          Group <%= gi + 1 %>
+          <span class="match-badges">
+            <% if matches[:name] %><span class="badge badge-match">same title</span><% end %>
+            <% if matches[:artist] %><span class="badge badge-match">shared artist</span><% end %>
+            <% if matches[:duration] %><span class="badge badge-match">same duration</span><% end %>
+            <% if full_match?(matches) %><span class="badge badge-full-match">full match</span><% end %>
+          </span>
+        </div>
+        <div class="duplicate-row">
+          <% group.each do |song| %>
+            <% selected = auto_select?(song, group, matches) %>
+            <div class="song-card <%= 'song-card-selected' if selected %>">
+              <label class="song-checkbox">
+                <input type="checkbox"
+                       name="song_ids[]"
+                       value="<%= song.id %>"
+                       <%= "checked" if selected %>
+                       data-song-selection-target="checkbox"
+                       data-action="change->song-selection#toggle">
+                Select for deletion
+              </label>
+              <% if song.album_image_url.present? %>
+                <img src="<%= song.album_image_url %>" alt="<%= song.album %>" class="album-art">
+              <% end %>
+              <div class="song-field <%= 'field-match' if matches[:name] %><%= ' field-diff' unless matches[:name] %>">
+                <span class="field-label">Title</span>
+                <span class="field-value"><%= song.name %></span>
+              </div>
+              <div class="song-field <%= 'field-match' if matches[:artist] %><%= ' field-diff' unless matches[:artist] %>">
+                <span class="field-label">Artist</span>
+                <span class="field-value"><%= song.artist %></span>
+              </div>
+              <div class="song-field <%= 'field-match' if matches[:duration] %><%= ' field-diff' unless matches[:duration] %>">
+                <span class="field-label">Duration</span>
+                <span class="field-value"><%= format_duration(song.duration_ms) %></span>
+              </div>
+              <div class="song-field">
+                <span class="field-label">Album</span>
+                <span class="field-value"><%= song.album %></span>
+              </div>
+              <% if song.external_url.present? %>
+                <a href="<%= song.external_url %>" target="_blank" class="spotify-link">Open in Spotify</a>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
   <% end %>
 <% else %>
   <p>No duplicates found.</p>
