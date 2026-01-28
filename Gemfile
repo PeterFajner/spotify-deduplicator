@@ -64,3 +64,7 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+# spotify-deduplicator
+gem 'rspotify'
+gem 'dotenv-rails'

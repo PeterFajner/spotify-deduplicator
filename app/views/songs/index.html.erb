@@ -1,0 +1,11 @@
+<h1>My Liked Songs</h1>
+
+<% if @liked_songs %>
+  <ul>
+    <% @liked_songs.each do |track| %>
+      <li><%= track.name %> - <%= track.artists.map(&:name).join(', ') %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <a href="/auth/spotify">Login with Spotify</a>
+<% end %>

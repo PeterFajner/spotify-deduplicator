@@ -11,4 +11,11 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+
+  root "songs#index"
+
+  get "/auth/spotify/callback", to: "sessions#create"
+  delete "/logout", to: "sessions#destroy"
+
+  resources :songs, only: [ :index ]
 end
