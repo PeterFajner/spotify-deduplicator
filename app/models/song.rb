@@ -5,17 +5,16 @@ class Song < ApplicationRecord
     artist.to_s.split(", ").map(&:strip).map(&:downcase)
   end
 
-  # Does this song match a different one? Must share two of: name, artist (at least one), duration
+  # Does this song match a different one? Must name and artist or name and duration
   #
   # +other+ - Song object
   def matches?(other)
     same_name = name.to_s.downcase.strip == other.name.to_s.downcase.strip
     shared_artist = (artists_list & other.artists_list).any?
-    same_duration = duration_ms.present? && other.duration_ms.present? && duration_ms == other.duration_ms
+    same_duration = duration_ms.present? && other.duration_ms.present? && (duration_ms - other.duration_ms).abs < 1000
 
     (same_name && shared_artist) ||
-      (same_name && same_duration) ||
-      (shared_artist && same_duration)
+      (same_name && same_duration)
   end
 
   # Group songs into potential duplicates

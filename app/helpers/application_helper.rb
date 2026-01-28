@@ -4,19 +4,20 @@ module ApplicationHelper
     total_seconds = ms / 1000
     minutes = total_seconds / 60
     seconds = total_seconds % 60
-    "#{minutes}:#{seconds.to_s.rjust(2, '0')}"
+    formatted_ms = ms.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\1,').reverse
+    "#{minutes}:#{seconds.to_s.rjust(2, '0')} (#{formatted_ms}ms)"
   end
 
   def group_property_matches(group)
     names = group.map { |s| s.name.to_s.downcase.strip }.uniq
     artists_lists = group.map(&:artists_list)
     shared_artists = artists_lists.reduce(:&)
-    durations = group.map(&:duration_ms).compact.uniq
+    durations = group.map(&:duration_ms).compact
 
     {
       name: names.size == 1,
       artist: shared_artists.any?,
-      duration: durations.size == 1 && durations.first.present?
+      duration: durations.size >= 2 && durations.combination(2).all? { |a, b| (a - b).abs < 1000 }
     }
   end
 
