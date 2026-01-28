@@ -11,8 +11,59 @@
   <p style="color: green;"><%= notice %></p>
 <% end %>
 
-<ul>
-  <% @songs.each do |song| %>
-    <li><%= song.name %> - <%= song.artist %> (<%= song.album %>)</li>
+<% if @duplicate_groups.any? %>
+  <h2>Potential Duplicates (<%= @duplicate_groups.size %> groups)</h2>
+
+  <% @duplicate_groups.each_with_index do |group, gi| %>
+    <% matches = group_property_matches(group) %>
+    <div class="duplicate-group">
+      <div class="group-header">
+        Group <%= gi + 1 %>
+        <span class="match-badges">
+          <% if matches[:name] %><span class="badge badge-match">same title</span><% end %>
+          <% if matches[:artist] %><span class="badge badge-match">shared artist</span><% end %>
+          <% if matches[:duration] %><span class="badge badge-match">same duration</span><% end %>
+        </span>
+      </div>
+      <div class="duplicate-row">
+        <% group.each do |song| %>
+          <div class="song-card">
+            <% if song.album_image_url.present? %>
+              <img src="<%= song.album_image_url %>" alt="<%= song.album %>" class="album-art">
+            <% end %>
+            <div class="song-field <%= 'field-match' if matches[:name] %><%= ' field-diff' unless matches[:name] %>">
+              <span class="field-label">Title</span>
+              <span class="field-value"><%= song.name %></span>
+            </div>
+            <div class="song-field <%= 'field-match' if matches[:artist] %><%= ' field-diff' unless matches[:artist] %>">
+              <span class="field-label">Artist</span>
+              <span class="field-value"><%= song.artist %></span>
+            </div>
+            <div class="song-field <%= 'field-match' if matches[:duration] %><%= ' field-diff' unless matches[:duration] %>">
+              <span class="field-label">Duration</span>
+              <span class="field-value"><%= format_duration(song.duration_ms) %></span>
+            </div>
+            <div class="song-field">
+              <span class="field-label">Album</span>
+              <span class="field-value"><%= song.album %></span>
+            </div>
+            <% if song.external_url.present? %>
+              <a href="<%= song.external_url %>" target="_blank" class="spotify-link">Open in Spotify</a>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
   <% end %>
-</ul>
+<% else %>
+  <p>No duplicates found.</p>
+<% end %>
+
+<details class="remaining-songs">
+  <summary>All other songs (<%= @remaining_songs.size %>)</summary>
+  <ul>
+    <% @remaining_songs.each do |song| %>
+      <li><%= song.name %> — <%= song.artist %> (<%= song.album %>)</li>
+    <% end %>
+  </ul>
+</details>

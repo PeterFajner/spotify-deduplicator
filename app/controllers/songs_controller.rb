@@ -1,6 +1,9 @@
 class SongsController < ApplicationController
   def index
     @songs = Song.all
+    @duplicate_groups = Song.find_duplicate_groups
+    duplicate_ids = @duplicate_groups.flatten.map(&:id).to_set
+    @remaining_songs = @songs.reject { |s| duplicate_ids.include?(s.id) }
   end
 
   def fetch
